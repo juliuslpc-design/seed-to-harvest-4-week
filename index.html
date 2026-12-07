@@ -76,7 +76,7 @@ main{min-height:100vh}
 .checks label:has(input:checked){background:var(--tealt);border-color:color-mix(in srgb,var(--teal) 40%,transparent)}
 .checks label:has(input:checked) span{color:var(--mute);text-decoration:line-through}
 .drill{margin-top:14px;border-left:0;background:var(--band);color:#fff;border-radius:14px;padding:16px 18px;font-weight:600}
-textarea,input[type=text]{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+textarea,input[type=text],input[type=url]{width:100%;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
 textarea{min-height:84px;resize:vertical}
 .fl{display:grid;gap:6px;margin:0 0 14px}
 .fl b{font-weight:600}
@@ -293,6 +293,16 @@ input[type=date]{font-size:17px;min-height:44px}
 .scard{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--bg)}
 .scard h3{margin:0}.scard .small{margin:0}
 .bookc .btn{margin:4px 0 8px}
+
+.vbox{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#14321f;margin:4px 0 10px}
+.vbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vplay{position:absolute;inset:0;width:100%;height:100%;border:0;background:radial-gradient(circle at 50% 42%,#2F7A45,#14321f 75%);color:#fff;font:inherit;font-weight:800;font-size:1.05rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;padding:12px;text-align:center}
+.vplay:hover .vtri{transform:scale(1.06)}
+.vplay:focus-visible{outline:3px solid var(--gold);outline-offset:-6px}
+.vtri{width:72px;height:72px;border-radius:50%;background:#fff;position:relative;transition:transform .15s;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.vtri:after{content:'';position:absolute;left:29px;top:21px;border-left:22px solid #1F4A2C;border-top:15px solid transparent;border-bottom:15px solid transparent}
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 20px}
+@media (prefers-reduced-motion:reduce){.vtri{transition:none}}
 
 body.out .rail,body.out .top button{display:none}
 body.out .app{grid-template-columns:minmax(0,1fr)}
@@ -840,7 +850,7 @@ MODS.forEach(m=>{const f=FAITH[m.n];if(!f)return;Object.assign(m,{garden:f.garde
 const K0='seed-to-harvest-4wk-v1';
 let K=K0;
 let S={v:{},done:{},rev:{},last:0};
-let UID=null,IS_COACH=false,ME={name:'',email:''},SYNC='',SIGNED=null,AGC={},WD=false;
+let UID=null,IS_COACH=false,ME={name:'',email:''},SYNC='',SIGNED=null,AGC={},WD=false,MK=false,EMAILROWS=[];
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){};queueSync()};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -923,7 +933,23 @@ function visual(v,n,vi){return `<div class="panel"><div class="vt">${esc(v.title
 /* ---------- module page ---------- */
 const deck={};
 /* ---------- sessions with Julius (links load after sign-in) ---------- */
-let LINKS={};
+let LINKS={},VIDEOS={};
+function videoEmbed(u){
+  u=String(u||'').trim();let m;
+  if((m=u.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/)))return {src:'https://www.youtube-nocookie.com/embed/'+m[1]+'?rel=0&autoplay=1',host:'YouTube'};
+  if((m=u.match(/^https:\/\/(?:www\.)?vimeo\.com\/(\d+)(?:\/([0-9a-f]{6,}))?/))||(m=u.match(/^https:\/\/player\.vimeo\.com\/video\/(\d+)(?:\?(?:[^#]*&)?h=([0-9a-f]{6,}))?/)))return {src:'https://player.vimeo.com/video/'+m[1]+'?dnt=1&autoplay=1'+(m[2]?'&h='+m[2]:''),host:'Vimeo'};
+  if((m=u.match(/^https:\/\/(?:www\.)?loom\.com\/(?:share|embed)\/([0-9a-f]{16,40})/)))return {src:'https://www.loom.com/embed/'+m[1]+'?autoplay=1',host:'Loom'};
+  if((m=u.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]{20,})/)))return {src:'https://drive.google.com/file/d/'+m[1]+'/preview',host:'Google Drive'};
+  return null;
+}
+function videoCard(n){
+  const v=videoEmbed(VIDEOS[n]);if(!v)return '';
+  return `<section class="sec panel vidc"><h2>Watch first</h2><div class="vbox" id="vbox-${n}"><button class="vplay" data-act="playvid" data-n="${n}" aria-label="Play the Module ${n} video"><span class="vtri" aria-hidden="true"></span><span>Play the Module ${n} video</span></button></div><p class="small">This video plays from ${esc(v.host)}. Nothing loads from ${esc(v.host)} until you press play.</p></section>`;
+}
+function playVideo(n){
+  const v=videoEmbed(VIDEOS[n]),box=document.getElementById('vbox-'+n);if(!v||!box)return;
+  box.innerHTML=`<iframe src="${esc(v.src)}" title="Module ${esc(n)} video" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+}
 function extBtn(href,label){return `<a class="btn p" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`}
 function sessionsPanel(){
   if(!LINKS||!(LINKS.group_link||LINKS.book_w2||LINKS.book_w4))return '';
@@ -955,6 +981,7 @@ function modView(n){
   </div></section>
   <div class="band"><div class="wrap">
   ${bookCard(n)}
+  ${videoCard(n)}
   <section class="sec"><h2>Why this module matters</h2><p class="lead">${esc(m.context)}</p></section>
   <section class="sec word"><h2>Seed to Harvest: ${esc(m.garden)}</h2><p class="lead">${esc(m.seed)}</p><div class="verses">${m.verses.map(v=>`<blockquote class="vs"><p>${esc(v[1])}</p><cite>${esc(v[0])} (KJV)</cite></blockquote>`).join('')}</div><div class="pray"><span>Pray it</span>${esc(m.pray)}</div></section>
   <section class="sec"><h2>See it</h2>${m.visuals.map((v,vi)=>visual(v,n,vi)).join('')}</section>
@@ -1304,6 +1331,8 @@ async function startUser(u){
   ME={name:(p.data&&p.data.full_name)||'',email:(p.data&&p.data.email)||u.email||''};
   const c=await sb.rpc('s2h4_is_coach');IS_COACH=c.data===true;
   try{const L=await sb.rpc('s2h4_links');LINKS=(L&&L.data&&typeof L.data==='object')?L.data:{}}catch(e){LINKS={}}
+  try{const V=await sb.from('s2h4_videos').select('module,url');VIDEOS={};((V&&V.data)||[]).forEach(r=>{VIDEOS[r.module]=r.url})}catch(e){VIDEOS={}}
+  MK=false;if(!IS_COACH){try{const M=await sb.from('s2h4_marketing').select('opted_in').eq('user_id',UID).maybeSingle();MK=!!(M&&M.data&&M.data.opted_in)}catch(e){}}
   WD=false;if(!IS_COACH){try{const R=await sb.from('s2h4_requests').select('kind').eq('user_id',UID);WD=((R&&R.data)||[]).some(x=>x.kind==='withdraw')}catch(e){}}
   SIGNED=null;if(!IS_COACH){try{const A=await sb.from('s2h4_agreements').select(AG_COLS).eq('user_id',UID).eq('version',AG_VER).maybeSingle();SIGNED=(A&&A.data)||null}catch(e){SIGNED=null}}
   document.body.classList.remove('out');
@@ -1357,7 +1386,7 @@ async function coachView(){
   cd.innerHTML=rqp+`<div class="stats" style="margin-bottom:18px"><div class="stat dk"><b>${rows.length}</b><span>clients</span></div><div class="stat dk"><b>${wk}</b><span>active in the last 7 days</span></div><div class="stat dk"><b>${avg}</b><span>modules done, on average</span></div><div class="stat dk"><b>${behindN}</b><span>behind schedule</span></div></div>
   ${rows.length?`<div class="scroll"><table class="stack coach"><thead><tr><th>Client</th><th>Agreement</th><th>Schedule</th><th>Modules</th><th>Write the vision</th><th>Steps</th><th>Last active</th></tr></thead><tbody>${rows.map(r=>`<tr><td><a href="#client-${esc(r.id)}"><b>${esc(r.full_name||'(no name)')}</b></a><br><span class="small">${esc(r.email)}</span></td><td>${agBy[r.id]?`Signed<br><span class="small">${esc(new Date(agBy[r.id].signed_at).toLocaleDateString())}</span>`:'<span class="due">Not signed</span>'}</td><td>${schedCell(r)}</td><td><div class="mini"><i style="width:${Math.round((r.modules_done||0)/NM*100)}%"></i></div>${r.modules_done||0} of ${NM}</td><td>${r.write_days||0} day${(r.write_days||0)===1?'':'s'} written · ${r.tracker_days||0} of 30 ticked</td><td>${r.steps_done||0} of ${totalSteps}</td><td>${esc(ago(r.last_active))}</td></tr>`).join('')}</tbody></table></div>`:'<div class="panel"><p class="lead">No clients yet. Send someone the invite below, and they’ll show up here as soon as they create an account.</p></div>'}
   <div class="dgrid" style="margin-top:20px"><div class="panel"><h2>Invite a client</h2><p>Send this message. Anyone with the link and the access code can create an account and will show up on this page.</p><textarea id="inv" readonly style="min-height:110px">${esc(invite)}</textarea><button class="btn p" data-act="copytxt" data-t="inv">Copy the invite</button></div>
-  <div class="panel"><h2>Access code</h2><p>Current code: <b id="curcode">${esc(code||'(not set)')}</b></p><label class="fl" for="newcode"><b>New code (letters and numbers, 4 to 24)</b><input id="newcode" type="text" autocomplete="off"></label><div class="row"><button class="btn" data-act="setcode">Change the code</button><span class="small" id="codemsg" role="status"></span></div><p class="small">Changing it doesn't affect existing clients. It only changes what new clients type.</p></div></div>`;
+  <div class="panel"><h2>Access code</h2><p>Current code: <b id="curcode">${esc(code||'(not set)')}</b></p><label class="fl" for="newcode"><b>New code (letters and numbers, 4 to 24)</b><input id="newcode" type="text" autocomplete="off"></label><div class="row"><button class="btn" data-act="setcode">Change the code</button><span class="small" id="codemsg" role="status"></span></div><p class="small">Changing it doesn't affect existing clients. It only changes what new clients type.</p></div></div>`+await coachEmailPanel(rows)+coachVideoPanel();
 }
 async function clientView(id){
   ms.innerHTML=`<section class="hero band"><div class="wrap"><p class="lab"><a href="#coach" style="color:inherit">← Coach dashboard</a></p><h1 id="cn">Client</h1><p class="big" id="ce"></p></div></section><div class="band"><div class="wrap" id="cv"><p>Loading…</p></div></div>`;
@@ -1382,10 +1411,14 @@ async function clientView(id){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='authmode'){if(/^#(terms|health-privacy)$/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);showAuth(b.dataset.m);return}
-  if(a==='signout'){if(dirty)await doSync();await sb.auth.signOut({scope:'local'});UID=null;IS_COACH=false;LINKS={};SIGNED=null;AGC={};WD=false;S={v:{},done:{},rev:{},last:0};location.hash='';showAuth('in');return}
+  if(a==='signout'){if(dirty)await doSync();await sb.auth.signOut({scope:'local'});UID=null;IS_COACH=false;LINKS={};VIDEOS={};SIGNED=null;AGC={};WD=false;MK=false;EMAILROWS=[];S={v:{},done:{},rev:{},last:0};location.hash='';showAuth('in');return}
+  if(a==='playvid'){playVideo(b.dataset.n);return}
+  if(a==='savevids'){await saveVideos(b);return}
+  if(a==='dlemails'){dlFile('Seed-to-Harvest-email-list-'+new Date().toISOString().slice(0,10)+'.csv',emailCSV());return}
+  if(a==='mkt'){const on=b.dataset.on==='1';b.disabled=true;const r=await sb.from('s2h4_marketing').upsert({user_id:UID,opted_in:on,consent_text:on?MKT_TXT:null});if(r&&r.error){b.disabled=false;const m=document.getElementById('prmsg');if(m)m.textContent='That didn’t save. Check your connection and try again.';return}MK=on;privacyView(on?'You’re on the email list. You can turn it off here any time.':'Done. You won’t get news and offers emails. You’ll still get Program emails.');return}
   if(a==='mydata'){dlFile('Seed-to-Harvest-my-data.html',myDataHTML());return}
   if(a==='privreq'){await sendPrivacyRequest(b);return}
-  if(a==='rqdel'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}b.disabled=true;const u=b.dataset.u;const r1=await sb.from('s2h4_state').delete().eq('user_id',u);const r2=await sb.from('s2h4_profiles').delete().eq('id',u);if((r1&&r1.error)||(r2&&r2.error)){b.disabled=false;b.textContent='Delete failed. Try again';delete b.dataset.armed;return}await sb.from('s2h4_requests').update({status:'done',resolved_at:new Date().toISOString(),resolution:'Workbook data deleted.'}).eq('id',b.dataset.id);coachView();return}
+  if(a==='rqdel'){if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}b.disabled=true;const u=b.dataset.u;const r1=await sb.from('s2h4_state').delete().eq('user_id',u);const r2=await sb.from('s2h4_profiles').delete().eq('id',u);try{await sb.from('s2h4_marketing').delete().eq('user_id',u)}catch(e){}if((r1&&r1.error)||(r2&&r2.error)){b.disabled=false;b.textContent='Delete failed. Try again';delete b.dataset.armed;return}await sb.from('s2h4_requests').update({status:'done',resolved_at:new Date().toISOString(),resolution:'Workbook data deleted.'}).eq('id',b.dataset.id);coachView();return}
   if(a==='rqdone'){b.disabled=true;await sb.from('s2h4_requests').update({status:'done',resolved_at:new Date().toISOString(),resolution:'Handled by your coach.'}).eq('id',b.dataset.id);coachView();return}
   if(a==='agblank'){dlFile('Seed-to-Harvest-Coaching-Agreement.html',signedCopyHTML(null));return}
   if(a==='agdl'){if(SIGNED)dlFile('Seed-to-Harvest-Coaching-Agreement-signed.html',signedCopyHTML(SIGNED,ME.email));return}
@@ -1402,7 +1435,7 @@ function signedCopyHTML(rec,email){
   const sig=rec?`<h3>Signature record</h3><table><tbody><tr><td>Signed by</td><td>${esc(rec.signed_name)}</td></tr><tr><td>Email</td><td>${esc(email||rec.signer_email||'')}</td></tr><tr><td>Signed on</td><td>${esc(when)}</td></tr><tr><td>State of residence</td><td>${esc(rec.state)}</td></tr><tr><td>Health information consent</td><td>${rec.health_consent?'Given separately: '+esc(rec.health_consent_text||HC_TXT):'Not given'}</td></tr>${rec.emergency_contact?`<tr><td>Emergency contact</td><td>${esc(rec.emergency_contact)}</td></tr>`:''}<tr><td>Agreement version</td><td>${esc(AG_LABEL)} (fingerprint ${esc(String(rec.text_sha256||AG_SHA).slice(0,16))})</td></tr><tr><td>Coach</td><td>Julius Fellows, MS, LPC, who signs by offering this agreement</td></tr></tbody></table><h3>Confirmed when signing</h3><ul>${(rec.acks||AG_ACKS).map(t=>`<li>${esc(t)}</li>`).join('')}<li>${esc(ESIGN_TXT)}</li></ul>`:'<p><em>Unsigned copy for reading.</em></p>';
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Seed to Harvest Coaching Agreement</title><style>body{font:16px/1.55 Georgia,serif;max-width:760px;margin:32px auto;padding:0 18px;color:#1d1d1d}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top}h3{margin-top:1.6em}</style></head><body>${AG_HTML}${sig}</body></html>`;
 }
-function dlFile(name,text){const u=URL.createObjectURL(new Blob([text],{type:'text/html'}));const x=document.createElement('a');x.href=u;x.download=name;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
+function dlFile(name,text){const u=URL.createObjectURL(new Blob([text],{type:/[.]csv$/.test(name)?'text/csv;charset=utf-8':'text/html'}));const x=document.createElement('a');x.href=u;x.download=name;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}
 function agreementView(msg){
   document.body.classList.add('out');document.getElementById('drawer').classList.remove('on');
   ms.innerHTML=`<section class="hero band"><div class="wrap"><h1>Your coaching agreement</h1><p class="big">One step before you start. Read the agreement, check each line and sign with your name. It takes about 10 minutes.</p></div></section>
@@ -1417,6 +1450,7 @@ function agreementView(msg){
     <label class="fl" for="ag-name"><b>Type your full name to sign</b><input id="ag-name" type="text" autocomplete="off" required minlength="2" maxlength="120"></label>
     <label class="fl" for="ag-state"><b>State where you live</b><select id="ag-state" required><option value="">Choose your state</option>${US_STATES.map(x=>`<option>${x}</option>`).join('')}<option value="outside">I live outside the United States</option></select></label>
     <label class="fl" for="ag-ec"><b>Emergency contact name and phone (optional)</b><input id="ag-ec" type="text" maxlength="200" autocomplete="off" placeholder="Used only in an emergency (Section 5.3)"></label>
+    <label class="ck"><input type="checkbox" id="ag-mk"><span>${esc(MKT_TXT)}</span></label>
     <p class="err" id="agerr" role="alert">${esc(msg||'')}</p>
     <div class="row"><button class="btn p" type="submit">Sign and start my workbook</button><button class="btn" type="button" data-act="signout">Sign out</button></div>
    </form></div></div>`;
@@ -1436,6 +1470,7 @@ async function signAgreement(f){
     if(error){
       if(String(error.code)==='23505'){const r=await sb.from('s2h4_agreements').select(AG_COLS).eq('user_id',UID).eq('version',AG_VER).maybeSingle();if(r&&r.data){SIGNED=r.data;document.body.classList.remove('out');route();return}}
       err.textContent='Your signature didn’t save. Check your connection and try again.';return}
+    const mk=document.getElementById('ag-mk');if(mk&&mk.checked){try{const r=await sb.from('s2h4_marketing').upsert({user_id:UID,opted_in:true,consent_text:MKT_TXT});if(!(r&&r.error))MK=true}catch(e){}}
     SIGNED=data;document.body.classList.remove('out');route();
   }finally{btn.disabled=false}
 }
@@ -1467,6 +1502,7 @@ async function privacyView(msg){
   const pv=document.getElementById('pv');if(!pv)return;
   pv.innerHTML=`<p class="small" id="prmsg" role="status">${esc(msg||'')}</p>
   <section class="sec panel"><h2>Download my data</h2><p>Get a copy of everything you've written in the workbook, right now.</p><button class="btn p" data-act="mydata">Download my data</button></section>
+  <section class="sec panel"><h2>Emails from Julius</h2><p>${MK?'You’re on the list for occasional emails about new programs, events and resources.':'You’re not on the email list for news and offers.'} You’ll always get emails about your schedule, links and Program changes.</p><button class="btn" data-act="mkt" data-on="${MK?'0':'1'}">${MK?'Stop these emails':'Add me to the email list'}</button></section>
   <section class="sec panel"><h2>Delete my workbook data</h2><p>Ask your coach to delete your workbook account and entries, including from backups within 6 months. Download a copy first if you want one. Your coach will confirm by email within 30 days. Your signed agreement is kept as a record, as the agreement explains.</p><button class="btn" data-act="privreq" data-k="delete">Ask to delete my data</button></section>
   <section class="sec panel"><h2>Withdraw my health-data consent</h2><p>The workbook stops saving what you write as soon as you withdraw, so you won't be able to keep working in it. Your coach will contact you within 30 days about your options.</p><button class="btn" data-act="privreq" data-k="withdraw"${WD?' disabled':''}>${WD?'Consent withdrawn':'Withdraw my consent'}</button></section>
   ${rows.length?`<section class="sec"><h2>My requests</h2><div class="scroll"><table class="stack"><thead><tr><th>Request</th><th>Sent</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(RQ_NAMES[x.kind]||x.kind)}</td><td>${esc(new Date(x.created_at).toLocaleDateString())}</td><td>${x.status==='open'?'Open':(x.status==='done'?'Done':'Declined')}${x.resolution?`<br><span class="small">${esc(x.resolution)}</span>`:''}</td></tr>`).join('')}</tbody></table></div></section>`:''}
@@ -1479,6 +1515,36 @@ async function sendPrivacyRequest(b){
   if(error){b.disabled=false;delete b.dataset.armed;b.textContent='Try again';const m=document.getElementById('prmsg');if(m)m.textContent='Your request didn’t send. Check your connection and try again.';return}
   if(k==='withdraw'){WD=true;clearTimeout(syncT);dirty=false;setStatus('Saving is off: you withdrew consent',true)}
   privacyView(k==='withdraw'?'Your consent is withdrawn. The workbook has stopped saving what you write, and your coach has been notified.':'Your request is sent. Your coach will confirm by email within 30 days.');
+}
+/* ---------- marketing opt-in and module videos (coach side) ---------- */
+const MKT_TXT='Optional: Yes, email me now and then about new Seed to Harvest programs, events and resources. I can unsubscribe any time.';
+async function coachEmailPanel(rows){
+  let ok=[];
+  try{const r=await sb.from('s2h4_marketing').select('user_id,opted_in,changed_at').eq('opted_in',true);const on=new Map();((r&&r.data)||[]).forEach(x=>{on.set(x.user_id,x.changed_at||'')});ok=rows.filter(p=>on.has(p.id)&&p.email).map(p=>({name:p.full_name||'',email:p.email,at:on.get(p.id)}))}catch(e){}
+  EMAILROWS=ok;
+  return `<section class="sec panel" style="margin-top:20px"><h2>Email list</h2><p><b>${ok.length}</b> of ${rows.length} client${rows.length===1?'':'s'} said yes to news and offers. Only these people may get campaign emails. Everyone else gets Program emails only.</p><div class="row"><button class="btn p" data-act="dlemails"${ok.length?'':' disabled'}>Download email list (spreadsheet)</button></div><p class="small">Download a fresh list before every campaign. Upload it to your email tool, which adds the unsubscribe link and your mailing address the law requires. If someone unsubscribes there, leave them off.</p></section>`;
+}
+function csvCell(v){v=String(v==null?'':v);if(/^[=+@-]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function emailCSV(){
+  const lines=[['First name','Last name','Email','Said yes on'].join(',')];
+  EMAILROWS.forEach(x=>{const parts=x.name.trim().split(/\s+/);const first=parts.shift()||'';lines.push([first,parts.join(' '),x.email,x.at?new Date(x.at).toLocaleDateString():''].map(csvCell).join(','))});
+  return lines.join('\r\n')+'\r\n';
+}
+function coachVideoPanel(){
+  return `<section class="sec panel" style="margin-top:20px"><h2>Module videos</h2><p>Paste a YouTube, Vimeo, Loom or Google Drive video link for any module. Leave a box empty for no video. The video shows at the top of that module.</p><div class="vlist">${MO.map(m=>`<label class="fl" for="vid-${m.n}"><b>${m.n}. ${esc(m.title)}</b><input id="vid-${m.n}" type="url" inputmode="url" autocomplete="off" placeholder="https://" value="${esc(VIDEOS[m.n]||'')}"></label>`).join('')}</div><div class="row"><button class="btn p" data-act="savevids">Save videos</button><span class="small" id="vidmsg" role="status"></span></div></section>`;
+}
+async function saveVideos(b){
+  const msg=document.getElementById('vidmsg');const up=[],clr=[],bad=[];
+  MO.forEach(m=>{const el=document.getElementById('vid-'+m.n);let v=el?el.value.trim():'';if(v&&!/^https?:\/\//i.test(v))v='https://'+v;v=v.replace(/^http:/i,'https:');if(el&&v)el.value=v;if(!v){if(VIDEOS[m.n])clr.push(m.n);return}if(!videoEmbed(v)){bad.push(m.n);return}if(v!==VIDEOS[m.n])up.push({module:m.n,url:v,updated_at:new Date().toISOString()})});
+  if(bad.length){msg.textContent='Module '+bad.join(', ')+': that isn’t a YouTube, Vimeo, Loom or Google Drive video link. Copy the link from the video’s Share button.';return}
+  if(!up.length&&!clr.length){msg.textContent='Nothing changed.';return}
+  b.disabled=true;msg.textContent='Saving…';let err=null;
+  try{if(up.length){const r=await sb.from('s2h4_videos').upsert(up);if(r&&r.error)err=r.error}
+    for(const n of clr){const r=await sb.from('s2h4_videos').delete().eq('module',n);if(r&&r.error)err=r.error}}catch(e){err=e}
+  b.disabled=false;
+  if(err){msg.textContent='Didn’t save. Check your connection and try again.';return}
+  up.forEach(x=>{VIDEOS[x.module]=x.url});clr.forEach(n=>{delete VIDEOS[n]});
+  msg.textContent='Saved. Clients see it the next time they open the workbook.';
 }
 async function coachRequests(){
   const r=await sb.from('s2h4_requests').select('id,user_id,requester_name,requester_email,kind,status,created_at').eq('status','open');
