@@ -304,6 +304,12 @@ input[type=date]{font-size:17px;min-height:44px}
 .vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2px 20px}
 @media (prefers-reduced-motion:reduce){.vtri{transition:none}}
 
+.welc.inhero{max-width:860px;margin:18px 0 24px}
+.welc .welab{font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:13px;margin:0 0 4px;color:var(--gold)}
+.welc.inhero h2{color:#fff;margin:0 0 12px;font-size:clamp(22px,3.2vw,30px);line-height:1.2}
+.welc.inhero .small{color:#fff;opacity:.88}
+.welc.inhero .vbox{box-shadow:0 10px 30px rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.18)}
+
 body.out .rail,body.out .top button{display:none}
 body.out .app{grid-template-columns:minmax(0,1fr)}
 .acct{display:grid;gap:2px;margin:10px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px}
@@ -946,9 +952,14 @@ function videoCard(n){
   const v=videoEmbed(VIDEOS[n]);if(!v)return '';
   return `<section class="sec panel vidc"><h2>Watch first</h2><div class="vbox" id="vbox-${n}"><button class="vplay" data-act="playvid" data-n="${n}" aria-label="Play the Module ${n} video"><span class="vtri" aria-hidden="true"></span><span>Play the Module ${n} video</span></button></div><p class="small">This video plays from ${esc(v.host)}. Nothing loads from ${esc(v.host)} until you press play.</p></section>`;
 }
+function welcomeCard(inHero){
+  const v=videoEmbed(VIDEOS[0]);if(!v)return '';
+  return `<div class="welc${inHero?' inhero':' sec panel'}"><p class="welab">Start here</p><h2>Welcome: the vision for your next four weeks</h2><div class="vbox" id="vbox-0"><button class="vplay" data-act="playvid" data-n="0" aria-label="Play the welcome video"><span class="vtri" aria-hidden="true"></span><span>Play the welcome video</span></button></div><p class="small">This video plays from ${esc(v.host)}. Nothing loads from ${esc(v.host)} until you press play.</p></div>`;
+}
 function playVideo(n){
   const v=videoEmbed(VIDEOS[n]),box=document.getElementById('vbox-'+n);if(!v||!box)return;
-  box.innerHTML=`<iframe src="${esc(v.src)}" title="Module ${esc(n)} video" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  if(+n===0&&!S.wv){S.wv=1;save()}
+  box.innerHTML=`<iframe src="${esc(v.src)}" title="${+n===0?'Welcome video':'Module '+esc(n)+' video'}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
 }
 function extBtn(href,label){return `<a class="btn p" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`}
 function sessionsPanel(){
@@ -1022,6 +1033,7 @@ function homeView(){
   const next=(S.last&&!S.done[S.last])?S.last:(MO.find(m=>!S.done[m.n])||{n:1}).n;
   ms.innerHTML=`<section class="hero band"><div class="wrap" style="max-width:1240px">
    <h1>Seed to Harvest: 4-Week Fast Track</h1>
+   ${welcomeCard(true)}
    <p class="big">You are a seed God built to grow, and your words, actions and thoughts are seeds you plant every day. Twelve modules in four weeks: three a week, on the three days you choose.</p>
    <p class="hv">“Be not deceived; God is not mocked: for whatsoever a man soweth, that shall he also reap.” <cite>Galatians 6:7 (KJV)</cite></p>
    <div class="homepic"><div class="mapcard"><p class="small" style="margin:0 0 4px">Your four weeks from seed to harvest: tap any station to open that module. Finished modules turn gold.</p><div class="fig" id="map" role="img" aria-label="Map of the 12 modules on a path from seed to harvest"></div>
@@ -1135,6 +1147,7 @@ function scheduleView(){
   const days=schDays()||[1,3,5];const start=S.v['sch-start']||today();const ds=sessDates();
   ms.innerHTML=`<section class="hero band"><div class="wrap"><h1>My 4-week schedule</h1><p class="big">Three modules a week, on the three days you choose. Pick your days and your start date, and the workbook lays out all 12 sessions.</p></div></section>
   <div class="band"><div class="wrap">
+  ${S.wv?'':welcomeCard(false)}
   <section class="sec panel"><h2>Choose your 3 days</h2>
    <div class="dpick" role="group" aria-label="Pick three days">${DAYN.map((d,i)=>`<label><input type="checkbox" name="sday" value="${i}" ${days.includes(i)?'checked':''}><span>${DAYS3[i]}</span></label>`).join('')}</div>
    <label class="fl" for="sstart" style="max-width:260px"><b>Start date</b><input type="date" id="sstart" value="${esc(start)}"></label>
@@ -1531,12 +1544,12 @@ function emailCSV(){
   return lines.join('\r\n')+'\r\n';
 }
 function coachVideoPanel(){
-  return `<section class="sec panel" style="margin-top:20px"><h2>Module videos</h2><p>Paste a YouTube, Vimeo, Loom or Google Drive video link for any module. Leave a box empty for no video. The video shows at the top of that module.</p><div class="vlist">${MO.map(m=>`<label class="fl" for="vid-${m.n}"><b>${m.n}. ${esc(m.title)}</b><input id="vid-${m.n}" type="url" inputmode="url" autocomplete="off" placeholder="https://" value="${esc(VIDEOS[m.n]||'')}"></label>`).join('')}</div><div class="row"><button class="btn p" data-act="savevids">Save videos</button><span class="small" id="vidmsg" role="status"></span></div></section>`;
+  return `<section class="sec panel" style="margin-top:20px"><h2>Videos</h2><p>Paste a YouTube, Vimeo, Loom or Google Drive video link. Leave a box empty for no video.</p><label class="fl" for="vid-0"><b>Welcome video: the vision</b><span class="small" style="display:block">Shows at the top of the front page, and on the schedule page new clients see first.</span><input id="vid-0" type="url" inputmode="url" autocomplete="off" placeholder="https://" value="${esc(VIDEOS[0]||'')}"></label><h3 style="margin:18px 0 4px">Module videos</h3><p class="small" style="margin-top:0">Each shows at the top of its module.</p><div class="vlist">${MO.map(m=>`<label class="fl" for="vid-${m.n}"><b>${m.n}. ${esc(m.title)}</b><input id="vid-${m.n}" type="url" inputmode="url" autocomplete="off" placeholder="https://" value="${esc(VIDEOS[m.n]||'')}"></label>`).join('')}</div><div class="row"><button class="btn p" data-act="savevids">Save videos</button><span class="small" id="vidmsg" role="status"></span></div></section>`;
 }
 async function saveVideos(b){
   const msg=document.getElementById('vidmsg');const up=[],clr=[],bad=[];
-  MO.forEach(m=>{const el=document.getElementById('vid-'+m.n);let v=el?el.value.trim():'';if(v&&!/^https?:\/\//i.test(v))v='https://'+v;v=v.replace(/^http:/i,'https:');if(el&&v)el.value=v;if(!v){if(VIDEOS[m.n])clr.push(m.n);return}if(!videoEmbed(v)){bad.push(m.n);return}if(v!==VIDEOS[m.n])up.push({module:m.n,url:v,updated_at:new Date().toISOString()})});
-  if(bad.length){msg.textContent='Module '+bad.join(', ')+': that isn’t a YouTube, Vimeo, Loom or Google Drive video link. Copy the link from the video’s Share button.';return}
+  [{n:0}].concat(MO).forEach(m=>{const el=document.getElementById('vid-'+m.n);let v=el?el.value.trim():'';if(v&&!/^https?:\/\//i.test(v))v='https://'+v;v=v.replace(/^http:/i,'https:');if(el&&v)el.value=v;if(!v){if(VIDEOS[m.n])clr.push(m.n);return}if(!videoEmbed(v)){bad.push(m.n);return}if(v!==VIDEOS[m.n])up.push({module:m.n,url:v,updated_at:new Date().toISOString()})});
+  if(bad.length){msg.textContent=bad.map(n=>n===0?'Welcome video':'Module '+n).join(', ')+': that isn’t a YouTube, Vimeo, Loom or Google Drive video link. Copy the link from the video’s Share button.';return}
   if(!up.length&&!clr.length){msg.textContent='Nothing changed.';return}
   b.disabled=true;msg.textContent='Saving…';let err=null;
   try{if(up.length){const r=await sb.from('s2h4_videos').upsert(up);if(r&&r.error)err=r.error}
